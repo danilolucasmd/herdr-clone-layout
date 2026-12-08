@@ -7,7 +7,8 @@
 # for the next one.
 #
 # A worktree is not offered the directory: it was settled when the checkout was
-# made, and the layout worth having there is the one you came from, panes and all.
+# made, and the layout worth having there is the one you came from, panes and all,
+# each in the directory it was in, read off the new checkout rather than the old.
 #
 # Cancelling closes a plain new workspace, since nothing has been put in it yet.
 # A worktree is left alone: it is a checkout on disk with a branch of its own.
@@ -319,7 +320,13 @@ render() {
   printf '  %snew %s%s\r\n\r\n' "$B" "$KIND" "$R"
 
   row_label 0 'clone current layout'
-  printf '      %sthe same tabs and splits as %s%s\r\n\r\n' "$D" "$(abbrev_path "$DIR")" "$R"
+  # A worktree's panes come over with the directories they were in, so say so.
+  if [ "$KIND" = worktree ]; then
+    printf '      %sthe same tabs, splits and pane directories as %s%s\r\n\r\n' \
+      "$D" "$(abbrev_path "$DIR")" "$R"
+  else
+    printf '      %sthe same tabs and splits as %s%s\r\n\r\n' "$D" "$(abbrev_path "$DIR")" "$R"
+  fi
 
   if [ "$DIR_ROW" -ge 0 ]; then
     row_label "$DIR_ROW" 'panes open in'
