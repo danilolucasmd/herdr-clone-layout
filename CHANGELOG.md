@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0]
+
+### Added
+
+- **Agent panes can be left out of reopening apps.** A new *including agents* box sits under *reopen the apps each pane was running*. Untick it and any pane herdr has detected an agent in (the snapshot's `agent` field) is rebuilt as a bare shell while the rest of the panes still reopen their commands, so a clone never starts a fresh agent you didn't ask for. It starts ticked, so nothing changes until you untick it, and it is remembered in the state dir (`reopen-agents`) like the other box. The log names each agent it skips. The popup is a row taller to fit.
+
 ## [0.8.0]
 
 ### Changed

@@ -1,9 +1,10 @@
 #!/usr/bin/env sh
 # herdr-clone-layout: the popup a new workspace or worktree gets, asking whether
 # to clone the previous workspace's layout as-is, to clone it with every pane
-# opened in a directory you choose, or to open it empty. A checkbox decides
-# whether each pane reopens the command it was running. Whether the last answer
-# cloned anything, and the box, are remembered for the next one.
+# opened in a directory you choose, or to open it empty. Two checkboxes decide
+# whether each pane reopens the command it was running, and whether agent panes
+# do too. Whether the last answer cloned anything, and the boxes, are remembered
+# for the next one.
 #
 # A worktree is not offered the directory: it was settled when the checkout was
 # made, and the layout worth having there is the one you came from, panes and all.
@@ -272,7 +273,7 @@ R=$(printf '\033[0m')      # reset
 REV=$(printf '\033[7m')    # reverse (the input cursor)
 
 # Rows: the answers (clone as-is, the directory input, open empty), then the
-# checkbox. A worktree has no directory row, so DIR_ROW is a row nothing can be on.
+# checkboxes. A worktree has no directory row, so DIR_ROW is a row nothing can be on.
 if [ "$KIND" = worktree ]; then
   DIR_ROW=-1
   EMPTY_ROW=1
@@ -281,29 +282,32 @@ else
   EMPTY_ROW=2
 fi
 APPS_ROW=$((EMPTY_ROW + 1))
-LAST_ROW=$APPS_ROW   # up/down clamp against it
+AGENTS_ROW=$((APPS_ROW + 1))
+LAST_ROW=$AGENTS_ROW   # up/down clamp against it
 
 input=$(abbrev_path "$DIR")
 err=''
 note=''      # what Tab has to say: the matches, or that there are none
 
 # The popup opens on the last answer's kind, so Enter repeats it, and that is
-# also what Enter means from the checkbox row.
+# also what Enter means from the checkbox rows.
 row=0
 clone_enabled || row=$EMPTY_ROW
 default_row=$row
 apps=1
 apps_enabled || apps=0
+agents=1
+agents_enabled || agents=0
 
 checkbox() { # 1|0
   if [ "$1" -eq 1 ]; then printf '[x]'; else printf '[ ]'; fi
 }
 
-# The answer Enter would confirm stays bold while the cursor is down on the box.
+# The answer Enter would confirm stays bold while the cursor is down on a box.
 row_label() { # row_index label
   if [ "$row" -eq "$1" ]; then
     printf '  %s>%s %s%s%s\r\n' "$C" "$R" "$B" "$2" "$R"
-  elif [ "$row" -eq "$APPS_ROW" ] && [ "$default_row" -eq "$1" ]; then
+  elif [ "$row" -ge "$APPS_ROW" ] && [ "$default_row" -eq "$1" ]; then
     printf '    %s%s%s\r\n' "$B" "$2" "$R"
   else
     printf '    %s%s%s\r\n' "$D" "$2" "$R"
@@ -331,6 +335,12 @@ render() {
 
   printf '    %soptions%s\r\n' "$D" "$R"
   row_label "$APPS_ROW" "$(checkbox "$apps") reopen the apps each pane was running"
+  # Indented under the box it refines; it has nothing to refine with that unticked.
+  if [ "$apps" -eq 1 ]; then
+    row_label "$AGENTS_ROW" "    $(checkbox "$agents") including agents"
+  else
+    row_label "$AGENTS_ROW" "    $(checkbox "$agents") including agents (apps are off)"
+  fi
   printf '\r\n'
 
   if [ -n "$err" ]; then
@@ -341,7 +351,7 @@ render() {
     printf '  %s%s%s\r\n' "$D" "$note" "$R"
   elif [ "$row" -eq "$DIR_ROW" ]; then
     printf '  %s^ v switch    tab complete    enter confirm    esc cancel%s\r\n' "$D" "$R"
-  elif [ "$row" -ne "$APPS_ROW" ]; then
+  elif [ "$row" -lt "$APPS_ROW" ]; then
     printf '  %s^ v switch    enter confirm    esc cancel%s\r\n' "$D" "$R"
   else
     printf '  %s^ v switch    space toggle    enter confirm    esc cancel%s\r\n' "$D" "$R"
@@ -356,6 +366,7 @@ finish() { # [cwd]
   # "no such directory" decides nothing. do_clone reads the apps box back.
   remember "$CLONE_BOX" 1
   remember "$APPS_BOX" "$apps"
+  remember "$AGENTS_BOX" "$agents"
   restore
   printf '\033[H\033[2J\r\n  building layout...\r\n'
   do_clone "$(snapshot)" "$FROM" "$TARGET" "${1:-}"
@@ -415,12 +426,13 @@ while :; do
   case "$key" in
     "$CR" | "$LF")
       choice=$row
-      [ "$row" -eq "$APPS_ROW" ] && choice=$default_row
+      [ "$row" -ge "$APPS_ROW" ] && choice=$default_row
       if [ "$choice" -eq "$EMPTY_ROW" ]; then
         # Recorded as done so switching back to it doesn't ask again: it is still
         # 1 tab and 1 pane, which is all "fresh" means.
         remember "$CLONE_BOX" 0
         remember "$APPS_BOX" "$apps"
+        remember "$AGENTS_BOX" "$agents"
         log "dialog: open empty, leaving $TARGET as it is"
         printf '%s\n' "$TARGET" >>"$KNOWN_FILE" 2>/dev/null || true
         restore
@@ -472,11 +484,13 @@ while :; do
       [ "$row" -eq "$DIR_ROW" ] && kill_word
       ;;
     ' ')
-      # A character on the directory row, a toggle on the box, nothing elsewhere.
+      # A character on the directory row, a toggle on a box, nothing elsewhere.
       if [ "$row" -eq "$DIR_ROW" ]; then
         input="$input$key"
       elif [ "$row" -eq "$APPS_ROW" ]; then
         if [ "$apps" -eq 1 ]; then apps=0; else apps=1; fi
+      elif [ "$row" -eq "$AGENTS_ROW" ]; then
+        if [ "$agents" -eq 1 ]; then agents=0; else agents=1; fi
       fi
       ;;
     "$TAB")

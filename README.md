@@ -90,13 +90,14 @@ you're looking at it, it opens with a popup:
 
     options
     [x] reopen the apps each pane was running
+        [x] including agents
 
   ^ v switch    enter confirm    esc cancel
 ```
 
-Three answers and one switch. The **answer rows** are what **Enter** confirms;
-the **checkbox** decides *what a clone copies*, and stays ticked the way you
-leave it.
+Three answers and two switches. The **answer rows** are what **Enter** confirms;
+the **checkboxes** decide *what a clone copies*, and stay ticked the way you
+leave them.
 
 - **Enter**: clone the layout, exactly as the plugin has always done.
 - **Down**, then edit the path and **Enter**: the same tabs and splits, but
@@ -105,7 +106,7 @@ leave it.
   confirming it unchanged lands you in the same place as the first option.
 - **Down** twice, then **Enter**: open empty. See
   [Opening empty](#opening-empty).
-- **Space**, on the box: tick or untick it. **Enter** from the box confirms the
+- **Space**, on a box: tick or untick it. **Enter** from a box confirms the
   answer the popup opened on, which stays bold while you're down there.
 - **Esc** — you didn't want this one after all: the new workspace is **closed**,
   not left behind empty. Ctrl-D does the same. See
@@ -132,6 +133,7 @@ It's the same popup, titled `new worktree`, minus the directory row:
 
     options
     [x] reopen the apps each pane was running
+        [x] including agents
 
   ^ v switch    enter confirm    esc cancel
 ```
@@ -140,7 +142,7 @@ A worktree is a checkout of its own, made where it was made, and the layout wort
 having in it is the one you came from — with its panes in the checkout, like the
 branch you just left. Opening them somewhere else is a question about a new
 workspace, not about a worktree, so it isn't asked here: **Enter** clones, and
-open empty and the box are all there is left to decide. Typing a path does nothing, since
+open empty and the boxes are all there is left to decide. Typing a path does nothing, since
 there's no field for it to go in.
 
 The other difference is [cancelling](#cancelling): a worktree is never thrown
@@ -171,6 +173,12 @@ Source and clone have the same geometry, so their panes pair off by position —
 top-to-bottom, then left-to-right. If a tab somehow comes out with a different
 number of panes, that tab reopens nothing rather than risk typing a command into
 the wrong pane.
+
+**Agents are their own box.** A pane herdr has detected an agent in (Claude,
+Codex, and the rest; the snapshot's `agent` field) reopens only while *including
+agents* is ticked. Untick it to bring back your editor and dev server but leave
+the agent panes as bare shells, so a clone never starts a fresh agent you didn't
+ask for. It does nothing while the apps box is unticked.
 
 **This runs your commands again.** A second dev server will fight the first for
 its port, and an agent pane starts a fresh agent. Untick the box for bare shells
@@ -347,7 +355,7 @@ what you want, see
 | Var | Default | Purpose |
 | --- | --- | --- |
 | `HERDR_CLONE_LAYOUT_LOG` | `1` | Set to `0` to disable the activity log. |
-| `HERDR_PLUGIN_STATE_DIR` | set by herdr | Where the focus history, populated-workspace history, claims, the remembered answers (`clone-enabled` for clone vs. open empty, `reopen-apps` for the box), and the log live. Falls back to `$XDG_STATE_HOME/herdr-clone-layout`. |
+| `HERDR_PLUGIN_STATE_DIR` | set by herdr | Where the focus history, populated-workspace history, claims, the remembered answers (`clone-enabled` for clone vs. open empty, `reopen-apps` and `reopen-agents` for the boxes), and the log live. Falls back to `$XDG_STATE_HOME/herdr-clone-layout`. |
 | `HERDR_PLUGIN_ROOT` | set by herdr | Plugin checkout root; falls back to the script's own directory. |
 | `HERDR_BIN_PATH` | `herdr` | The herdr binary to drive. |
 

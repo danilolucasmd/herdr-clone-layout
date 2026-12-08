@@ -87,7 +87,10 @@ CTRLU=$(printf '\025')
 # Types the keys into a fresh popup and reports what it decided, as
 # "<log>|<clone box>|<apps box>|<recorded as done>|<workspace closed>". The two
 # optional arguments seed the boxes, standing in for a popup answered earlier.
-answer() { # keys [stored_clone_box] [stored_apps_box]
+# What the last answer() left in the agents box.
+agents_box() { cat "$TMP/state/reopen-agents" 2>/dev/null || echo '(unset)'; }
+
+answer() { # keys [stored_clone_box] [stored_apps_box] [stored_agents_box]
   state=$TMP/state
   rm -rf "$state"
   mkdir -p "$state"
@@ -96,6 +99,7 @@ answer() { # keys [stored_clone_box] [stored_apps_box]
   export WS_STATE WS_KIND
   [ -n "${2:-}" ] && printf '%s\n' "$2" >"$state/clone-enabled"
   [ -n "${3:-}" ] && printf '%s\n' "$3" >"$state/reopen-apps"
+  [ -n "${4:-}" ] && printf '%s\n' "$4" >"$state/reopen-agents"
   printf '%s' "$1" >"$TMP/keys"
   CLOSED=$state/closed
   export CLOSED
@@ -156,6 +160,21 @@ check 'open empty still writes the apps box' \
   "open empty, leaving w7 as it is|0|0|w7|(none)" \
   "$(answer "$DOWN$DOWN$DOWN$SPACE$UP$ENTER")"
 
+# --- the agents box, under the apps box --------------------------------------
+check 'the agents box starts ticked and is written on enter' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)|1" "$(answer "$ENTER")|$(agents_box)"
+check 'space on it unticks it, and enter from it clones' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)|0" \
+  "$(answer "$DOWN$DOWN$DOWN$DOWN$SPACE$ENTER")|$(agents_box)"
+check 'a stored no opens it unticked' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)|0" "$(answer "$ENTER" '' '' 0)|$(agents_box)"
+check 'and space ticks it back on' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)|1" \
+  "$(answer "$DOWN$DOWN$DOWN$DOWN$SPACE$ENTER" '' '' 0)|$(agents_box)"
+check 'esc leaves it as it was' \
+  "cancelled for w7|(unset)|(unset)|(none)|w7|(unset)" \
+  "$(answer "$DOWN$DOWN$DOWN$DOWN$SPACE$ESC")|$(agents_box)"
+
 # --- esc decides nothing, and takes the workspace with it --------------------
 # Cancelling means the new workspace wasn't wanted, so it goes rather than being
 # left behind empty. It still decides nothing about the boxes.
@@ -198,12 +217,12 @@ check 'open empty is one row down for a worktree' \
 check 'and the apps box is the row after that' \
   "clone w1 -> w7 as-is|1|0|w7|(none)" \
   "$(WS_KIND=worktree answer "$DOWN$DOWN$SPACE$ENTER")"
-check 'down stops on the box' \
-  "clone w1 -> w7 as-is|1|0|w7|(none)" \
-  "$(WS_KIND=worktree answer "$DOWN$DOWN$DOWN$DOWN$SPACE$ENTER")"
-check 'tab wraps round three rows' \
+check 'down stops on the agents box' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)|0" \
+  "$(WS_KIND=worktree answer "$DOWN$DOWN$DOWN$DOWN$DOWN$SPACE$ENTER")|$(agents_box)"
+check 'tab wraps round four rows' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
-  "$(WS_KIND=worktree answer "$TAB$TAB$TAB$SPACE$ENTER")"
+  "$(WS_KIND=worktree answer "$TAB$TAB$TAB$TAB$SPACE$ENTER")"
 check 'typing a path does nothing without the row' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
   "$(WS_KIND=worktree answer "/nowhere/at/all$ENTER")"

@@ -28,9 +28,11 @@ KNOWN_FILE="$STATE/populated-workspaces"
 # it don't pop a dialog asking about a layout the user already asked for.
 NOPROMPT_FILE="$STATE/suppress-prompt"
 # The dialog's remembered answers, one file each: did the last answer clone a
-# layout or open empty, and should panes reopen what they were running?
+# layout or open empty, should panes reopen what they were running, and should
+# that include agents?
 CLONE_BOX='clone-enabled'
 APPS_BOX='reopen-apps'
+AGENTS_BOX='reopen-agents'
 LOG_FILE="$STATE/clone-layout.log"
 
 # On by default — a headless hook leaves no other trace of what it did.
@@ -91,6 +93,7 @@ remember() { # box 1|0
 
 clone_enabled() { remembered "$CLONE_BOX"; }   # clone a layout at all?
 apps_enabled()  { remembered "$APPS_BOX";  }   # re-run what the panes had open?
+agents_enabled() { remembered "$AGENTS_BOX"; } # agent panes included?
 
 # ----------------------------------------------------------------------------
 # focus history: one workspace id per line, most-recent last, capped at 20.
@@ -256,12 +259,28 @@ pane_command() { # pane_id
   printf '%s\n' "$cmd"
 }
 
+# The agent herdr detected in a pane (claude, codex, ...), or empty.
+pane_agent() { # snap pane_id
+  printf '%s' "$1" | jq -r --arg p "$2" \
+    'first(.panes[]? | select(.pane_id == $p) | .agent // empty) // empty' 2>/dev/null
+}
+
 tab_commands() { # snap tab_id -> JSON array of commands, one per pane, in pane order
   ids=$(tab_pane_ids "$1" "$2")
   [ -n "$ids" ] || { printf '[]'; return 0; }
+  skip_agents=0
+  agents_enabled || skip_agents=1
   printf '%s\n' "$ids" \
   | while IFS= read -r p; do
       [ -n "$p" ] || continue
+      if [ "$skip_agents" -eq 1 ]; then
+        agent=$(pane_agent "$1" "$p")
+        if [ -n "$agent" ]; then
+          log "not reopening agent $agent from $p"
+          printf '\n'
+          continue
+        fi
+      fi
       pane_command "$p"
     done \
   | jq -R -s -c 'rtrimstr("\n") | split("\n")' 2>/dev/null

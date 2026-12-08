@@ -142,6 +142,20 @@ check 'a tab reports one command per pane, in order' \
   '["nvim .","","node /usr/bin/pnpm run dev"]' "$(tab_commands "$SRC" s1)"
 check 'a tab with no panes reports no commands' '[]' "$(tab_commands "$SRC" sZ)"
 
+# An agent pane, as herdr marks it in the snapshot, reopens only while the agents
+# box is ticked. Skipped, it still holds its position with an empty command.
+proc_fixture w1:p7 20190 700 '[{"cmdline":"claude","pid":700}]'
+AGENT_SRC='{"panes":[{"pane_id":"w1:p7","agent":"claude"},{"pane_id":"w1:p1"}],
+  "layouts":[{"tab_id":"s2","panes":[
+  {"pane_id":"w1:p7","rect":{"x":0, "y":0,"width":40,"height":40}},
+  {"pane_id":"w1:p1","rect":{"x":40,"y":0,"width":40,"height":40}}]}]}'
+check 'an agent pane reopens by default' \
+  '["claude","nvim ."]' "$(tab_commands "$AGENT_SRC" s2)"
+remember "$AGENTS_BOX" 0
+check 'and is left a shell with the agents box unticked' \
+  '["","nvim ."]' "$(tab_commands "$AGENT_SRC" s2)"
+remember "$AGENTS_BOX" 1
+
 # --- typing them into the rebuilt tab ----------------------------------------
 # run_commands reads the rebuilt tab out of a live snapshot, so that is what gets
 # stood in for here.
