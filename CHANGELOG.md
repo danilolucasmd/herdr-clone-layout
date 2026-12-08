@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0]
+
+### Changed
+
+- **"Open empty" is an answer of its own.** The *clone layouts into new workspaces* checkbox is gone; the popup now offers *open empty* as a row beside *clone current layout* and *panes open in*, and Enter on it leaves the new workspace as herdr opened it. It is remembered the way the box was (`clone-enabled`): background workspaces and worktrees stay empty after it, and the next popup opens with the cursor on it, until a clone answer is picked again. The *reopen apps* box is the only option left, and Enter from it confirms the answer the popup opened on. The popup is a row taller to fit.
+
 ## [0.7.0]
 
 ### Added

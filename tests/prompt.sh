@@ -84,7 +84,7 @@ check 'an unknown workspace has no directory' ''                  "$(ws_dir "$SN
 
 # --- who actually gets asked -------------------------------------------------
 # The dialog is for whatever the user is looking at, worktree or not: a worktree's
-# directory was settled when it was created, but the two boxes were not. What
+# directory was settled when it was created, but the rest of the question was not. What
 # isn't asked is anything built in the background, with nobody there to answer —
 # and `apply`, which is itself an answer, so it sets the suppress flag.
 check 'a focused plain workspace is asked'      yes "$(yesno should_prompt "$SNAP" w1)"
@@ -104,7 +104,7 @@ check 'and it is asked again once apply is done' yes "$(yesno should_prompt "$SN
 # Only a stored "0" unticks a box, so a fresh install starts with both ticked and
 # a state dir the plugin cannot write to behaves the same rather than quietly
 # turning things off.
-check 'both boxes start ticked'                 'yes yes' \
+check 'both answers start on'                 'yes yes' \
   "$(yesno clone_enabled) $(yesno apps_enabled)"
 remember "$CLONE_BOX" 0
 check 'unticking a box is remembered'           'no yes' \

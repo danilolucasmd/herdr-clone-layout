@@ -27,9 +27,8 @@ KNOWN_FILE="$STATE/populated-workspaces"
 # Set while `apply` creates its own workspace, so the event hooks that fire for
 # it don't pop a dialog asking about a layout the user already asked for.
 NOPROMPT_FILE="$STATE/suppress-prompt"
-# The dialog's checkboxes, one file each: should a new workspace inherit a layout
-# at all, and should its panes reopen what they were running? Written when the
-# dialog is confirmed, read the next time one opens.
+# The dialog's remembered answers, one file each: did the last answer clone a
+# layout or open empty, and should panes reopen what they were running?
 CLONE_BOX='clone-enabled'
 APPS_BOX='reopen-apps'
 LOG_FILE="$STATE/clone-layout.log"
@@ -64,17 +63,14 @@ snapshot() { "$HERDR" api snapshot 2>/dev/null | jq -c '.result.snapshot'; }
 settle() { sleep 0.2 2>/dev/null || sleep 1; }
 
 # ----------------------------------------------------------------------------
-# the remembered answers — the dialog's checkboxes
+# the remembered answers
 #
-# Each box is one file holding "1" or "0", kept here so the popup opens with the
-# boxes ticked the way you left them. Anything but a stored "0" counts as on, so
-# a fresh install starts with both ticked, and a state dir that cannot be written
-# behaves the same rather than quietly turning features off.
+# Each is one file holding "1" or "0". Anything but a stored "0" counts as on, so
+# a fresh install clones with apps, and an unwritable state dir does the same.
 #
-# clone-enabled gates the paths that clone WITHOUT asking (a worktree, a
-# workspace built in the background): there is no popup on those, so the
-# remembered answer is the only answer available. The popup itself is shown
-# regardless, since unticking the box is what it is for.
+# clone-enabled is "0" after the popup was answered with "open empty". It gates
+# the paths that clone WITHOUT asking (a workspace built in the background), and
+# puts the popup's cursor on "open empty" the next time it is shown.
 #
 # reopen-apps decides what a clone copies: geometry alone, or geometry plus
 # whatever each pane was running.
@@ -470,11 +466,10 @@ try_populate() { # new_ws
     open_dialog "$snap" "$source" "$new" && return 0
     log "could not open dialog for $new, cloning directly"
   fi
-  # Nobody is being asked on this path, so honour the box the dialog last left
-  # unticked. The workspace isn't recorded as done: leave it eligible, so
-  # ticking the box back on still catches it while it is untouched.
+  # Nobody is being asked on this path, so repeat the popup's last answer. Not
+  # recorded as done, so it stays eligible while untouched.
   if ! clone_enabled; then
-    log "clone layout is off, leaving $new alone"
+    log "last answer was open empty, leaving $new alone"
     unclaim "$new"
     return 0
   fi
@@ -486,8 +481,8 @@ try_populate() { # new_ws
 }
 
 # Who gets the dialog: a new workspace — worktree or not — that the user is
-# actually looking at. A worktree's directory is settled, but the two boxes are
-# not, and the popup is the only place they can be changed. One built in the
+# actually looking at. A worktree's directory is settled, but the rest of the
+# question is not, and the popup is the only place they can be changed. One built in the
 # background (scripted `herdr workspace create`) has nobody at the keyboard to
 # answer, so it clones straight away, exactly as before.
 should_prompt() { # snap ws
@@ -551,7 +546,7 @@ case "$mode" in
     ;;
   apply)
     # Duplicate the current workspace into a new one. Invoking this IS the ask,
-    # so the dialog's checkbox doesn't gate it and isn't changed by it.
+    # so the popup's last answer doesn't gate it and isn't changed by it.
     snap=$(snapshot)
     source=$(printf '%s' "$snap" | jq -r '.focused_workspace_id // empty')
     [ -n "$source" ] || exit 0

@@ -120,50 +120,41 @@ answer() { # keys [stored_clone_box] [stored_apps_box]
     "$(cat "$state/closed" 2>/dev/null || echo '(none)')"
 }
 
-# --- the two directory answers, with both boxes left ticked ------------------
+# --- the three answers -------------------------------------------------------
+# Rows for a workspace: clone as-is, the directory, open empty, then the box.
 check 'enter clones as-is, as it always has' \
   "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$ENTER")"
 check 'the directory row clones into it' \
   "clone w1 -> w7 in $DIR|1|1|w7|(none)"  "$(answer "$DOWN$ENTER")"
-check 'confirming on a box clones as-is' \
-  "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$DOWN$DOWN$ENTER")"
+check 'open empty clones nothing and is remembered' \
+  "open empty, leaving w7 as it is|0|1|w7|(none)" "$(answer "$DOWN$DOWN$ENTER")"
+check 'confirming on the box repeats the default answer' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$DOWN$DOWN$DOWN$ENTER")"
 # Tab is completion on the directory row, so it moves down onto that row once
-# and then stays there: $DIR completes to itself with the slash that would take
-# the next Tab into it, and there is nothing under it to go into.
+# and then stays there.
 check 'tab completes on the directory row instead of moving on' \
   "clone w1 -> w7 in $DIR/|1|1|w7|(none)" "$(answer "$TAB$TAB$TAB$TAB$ENTER")"
 check 'tab still moves between the rows that have no field' \
   "clone w1 -> w7 as-is|1|0|w7|(none)"    "$(answer "$DOWN$DOWN$TAB$SPACE$ENTER")"
 
-# --- unticking the first box, then confirming above it -----------------------
-# The boxes are rows of their own, so the flow is: down to one, space, back up to
-# one of the two directory answers, enter. Whichever of the two you come back to,
-# an unticked first box means nothing is cloned.
-check 'unticked, confirmed from the top row' \
-  "clone off, leaving w7 as it is|0|1|w7|(none)" "$(answer "$DOWN$DOWN$SPACE$UP$UP$ENTER")"
-check 'unticked, confirmed from the directory row' \
-  "clone off, leaving w7 as it is|0|1|w7|(none)" "$(answer "$DOWN$DOWN$SPACE$UP$ENTER")"
-check 'ticking it back on clones again' \
-  "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$DOWN$DOWN$SPACE$SPACE$UP$UP$ENTER")"
+# --- a remembered open empty -------------------------------------------------
+check 'a stored open empty puts the cursor on it' \
+  "open empty, leaving w7 as it is|0|1|w7|(none)" "$(answer "$ENTER" 0)"
+check 'and the box row repeats it' \
+  "open empty, leaving w7 as it is|0|0|w7|(none)" "$(answer "$DOWN$SPACE$ENTER" 0)"
+check 'going back up to clone undoes it' \
+  "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$UP$UP$ENTER" 0)"
 
-# --- the second box, one row further down ------------------------------------
-# It doesn't change what Enter does, only what the clone copies, so the log line
-# is the same either way and the remembered answer is what moves.
+# --- the apps box ------------------------------------------------------------
 check 'unticking the apps box still clones' \
   "clone w1 -> w7 as-is|1|0|w7|(none)"    "$(answer "$DOWN$DOWN$DOWN$SPACE$ENTER")"
 check 'a stored no opens the apps box unticked' \
   "clone w1 -> w7 as-is|1|0|w7|(none)"    "$(answer "$ENTER" '' 0)"
 check 'and space on it ticks it back on' \
   "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$DOWN$DOWN$DOWN$SPACE$ENTER" '' 0)"
-check 'both boxes are written by one enter' \
-  "clone off, leaving w7 as it is|0|0|w7|(none)" \
-  "$(answer "$DOWN$DOWN$SPACE$DOWN$SPACE$ENTER")"
-
-# --- what the boxes remember -------------------------------------------------
-check 'a stored no opens the popup unticked' \
-  "clone off, leaving w7 as it is|0|1|w7|(none)" "$(answer "$ENTER" 0)"
-check 'and space on the box undoes it' \
-  "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$DOWN$DOWN$SPACE$ENTER" 0)"
+check 'open empty still writes the apps box' \
+  "open empty, leaving w7 as it is|0|0|w7|(none)" \
+  "$(answer "$DOWN$DOWN$DOWN$SPACE$UP$ENTER")"
 
 # --- esc decides nothing, and takes the workspace with it --------------------
 # Cancelling means the new workspace wasn't wanted, so it goes rather than being
@@ -172,9 +163,9 @@ check 'esc closes the workspace it was asked about' \
   "cancelled for w7|(unset)|(unset)|(none)|w7"  "$(answer "$ESC")"
 check 'ctrl-d does the same' \
   "cancelled for w7|(unset)|(unset)|(none)|w7"  "$(answer "$(printf '\004')")"
-check 'esc after unticking leaves both boxes as they were' \
+check 'esc after unticking leaves the answers as they were' \
   "cancelled for w7|(unset)|(unset)|(none)|w7" \
-  "$(answer "$DOWN$DOWN$SPACE$DOWN$SPACE$ESC")"
+  "$(answer "$DOWN$DOWN$DOWN$SPACE$ESC")"
 
 # But only an untouched workspace: the popup doesn't hold the keyboard hostage,
 # and whatever someone put in there while it was up is theirs, not ours to close.
@@ -194,32 +185,25 @@ check 'esc leaves a worktree alone' \
 check 'and ctrl-d leaves it alone too' \
   "cancelled for w7|(unset)|(unset)|w7|(none)" \
   "$(WS_KIND=worktree answer "$(printf '\004')")"
-# Confirming still works the same for one — the boxes are the point of asking.
+# Confirming still works the same for one.
 check 'a worktree still clones on enter' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
   "$(WS_KIND=worktree answer "$ENTER")"
 
 # --- a worktree has no directory row -----------------------------------------
-# Its directory was settled when the checkout was made, so the only question left
-# is what a clone copies: the two boxes sit one row below the top instead of
-# three, and there is nothing between them and it.
-check 'the first box is one row down for a worktree' \
-  "clone off, leaving w7 as it is|0|1|w7|(none)" \
-  "$(WS_KIND=worktree answer "$DOWN$SPACE$UP$ENTER")"
+# Rows for a worktree: clone as-is, open empty, then the box.
+check 'open empty is one row down for a worktree' \
+  "open empty, leaving w7 as it is|0|1|w7|(none)" \
+  "$(WS_KIND=worktree answer "$DOWN$ENTER")"
 check 'and the apps box is the row after that' \
   "clone w1 -> w7 as-is|1|0|w7|(none)" \
   "$(WS_KIND=worktree answer "$DOWN$DOWN$SPACE$ENTER")"
-check 'down stops on the last box' \
+check 'down stops on the box' \
   "clone w1 -> w7 as-is|1|0|w7|(none)" \
   "$(WS_KIND=worktree answer "$DOWN$DOWN$DOWN$DOWN$SPACE$ENTER")"
-# Three tabs is all the way round and back to the top, where space toggles
-# nothing — a fourth row would still be a box under this one.
-check 'tab wraps round three rows, not four' \
+check 'tab wraps round three rows' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
   "$(WS_KIND=worktree answer "$TAB$TAB$TAB$SPACE$ENTER")"
-# With nowhere for a path to go, typing one is not an answer to anything: the
-# keys are dropped and Enter clones as-is, rather than landing on a directory row
-# that isn't on screen and failing to find what was typed.
 check 'typing a path does nothing without the row' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
   "$(WS_KIND=worktree answer "/nowhere/at/all$ENTER")"
@@ -230,8 +214,6 @@ check 'an abandoned popup closes nothing' \
   "stdin closed for w7|(unset)|(unset)|(none)|(none)" "$(answer '')"
 
 # --- space belongs to the row it is standing on ------------------------------
-# The top row has two boxes below it and no way to say which one is meant, so
-# space does nothing there rather than guessing.
 check 'space on the top row changes nothing' \
   "clone w1 -> w7 as-is|1|1|w7|(none)"    "$(answer "$SPACE$ENTER")"
 # On the directory row a space is a character, so it lands in the path and the
@@ -267,9 +249,9 @@ check 'ctrl-backspace on a bare name takes all of it' \
   "clone w1 -> w7 in $TMP/|1|1|w7|(none)" \
   "$(answer "$DOWN$BS$ENTER")"
 # Neither of them touches anything from a row without a field.
-check 'ctrl-backspace does nothing on a checkbox row' \
+check 'ctrl-backspace does nothing on the box row' \
   "clone w1 -> w7 as-is|1|1|w7|(none)" \
-  "$(answer "$DOWN$DOWN$BS$ENTER")"
+  "$(answer "$DOWN$DOWN$DOWN$BS$ENTER")"
 
 # --- and completing it -------------------------------------------------------
 # One match is filled in whole, so a typed prefix of the directory the popup

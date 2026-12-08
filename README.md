@@ -22,15 +22,15 @@ workspace you were just in.
 - **Zero configuration.** Nothing to declare. Rearrange your panes today and
   tomorrow's worktrees follow along automatically.
 - **Workspaces and worktrees both get a choice.** Whichever you create, if you're
-  looking at it you get a popup first — where the panes open, and what the clone
-  copies. One built in the background clones silently, since nobody's there to
-  answer.
+  looking at it you get a popup first: clone the layout, clone it into another
+  directory, or open it empty. One built in the background follows your last
+  answer silently, since nobody's there to ask.
 - **The apps come with it.** Each pane reopens whatever it was running — your
-  editor, your dev server, your agent. Untick the second box to get bare shells
+  editor, your dev server, your agent. Untick the box to get bare shells
   instead.
-- **A checkbox turns it off, and it stays off.** Untick *clone layouts into new
-  workspaces* in the popup and nothing is cloned — into that workspace, or into
-  any new workspace or worktree after it, until you tick it again.
+- **"Open empty" sticks.** Pick it in the popup and nothing is cloned into that
+  workspace or any background one after it, and the next popup opens on it,
+  until you pick a clone again.
 - **CLI and TUI both covered.** The two creation paths emit different events;
   the plugin subscribes to all of them and dedupes, so a layout is built exactly
   once.
@@ -85,23 +85,28 @@ you're looking at it, it opens with a popup:
     panes open in
     ~/Code/herdr-clone-layout
 
+    open empty
+      one tab and one shell, nothing cloned
+
     options
-    [x] clone layouts into new workspaces
     [x] reopen the apps each pane was running
 
-  ^ v switch    space toggle    enter confirm    esc cancel
+  ^ v switch    enter confirm    esc cancel
 ```
 
-Two answers and two switches. The **first two rows** decide *where the panes
-open* and are what **Enter** confirms; the **two checkboxes** decide *what a
-clone is*, and stay ticked the way you leave them.
+Three answers and one switch. The **answer rows** are what **Enter** confirms;
+the **checkbox** decides *what a clone copies*, and stays ticked the way you
+leave it.
 
-- **Enter** — clone the layout, exactly as the plugin has always done.
-- **Down**, then edit the path and **Enter** — the same tabs and splits, but
+- **Enter**: clone the layout, exactly as the plugin has always done.
+- **Down**, then edit the path and **Enter**: the same tabs and splits, but
   every pane spawned in that directory instead. `~` works, the path must exist,
   and it's pre-filled with the directory of the workspace you came from, so
   confirming it unchanged lands you in the same place as the first option.
-- **Space**, on either box — tick or untick it. See below.
+- **Down** twice, then **Enter**: open empty. See
+  [Opening empty](#opening-empty).
+- **Space**, on the box: tick or untick it. **Enter** from the box confirms the
+  answer the popup opened on, which stays bold while you're down there.
 - **Esc** — you didn't want this one after all: the new workspace is **closed**,
   not left behind empty. Ctrl-D does the same. See
   [Cancelling](#cancelling).
@@ -110,7 +115,7 @@ Typing jumps straight to the path field. **Tab** completes what's in it against
 the directories on disk; **Backspace** deletes a character, **Ctrl-Backspace** a
 word, **Ctrl-W** a whole path segment, and **Ctrl-U** clears it. Space belongs to
 the row it's standing on: it toggles a box, types a space in the path field, and
-does nothing on the top row — with two boxes there's no one box it could mean.
+does nothing on the other rows.
 
 ### A worktree's popup
 
@@ -122,8 +127,10 @@ It's the same popup, titled `new worktree`, minus the directory row:
   > clone current layout
       the same tabs and splits as ~/Code/herdr-clone-layout
 
+    open empty
+      one tab and one shell, nothing cloned
+
     options
-    [x] clone layouts into new workspaces
     [x] reopen the apps each pane was running
 
   ^ v switch    enter confirm    esc cancel
@@ -132,8 +139,8 @@ It's the same popup, titled `new worktree`, minus the directory row:
 A worktree is a checkout of its own, made where it was made, and the layout worth
 having in it is the one you came from — with its panes in the checkout, like the
 branch you just left. Opening them somewhere else is a question about a new
-workspace, not about a worktree, so it isn't asked here: **Enter** clones, and the
-two boxes are all there is left to decide. Typing a path does nothing, since
+workspace, not about a worktree, so it isn't asked here: **Enter** clones, and
+open empty and the box are all there is left to decide. Typing a path does nothing, since
 there's no field for it to go in.
 
 The other difference is [cancelling](#cancelling): a worktree is never thrown
@@ -141,7 +148,7 @@ away.
 
 ### Reopening the apps
 
-With the second box ticked, every pane in the clone reopens the command the pane
+With the box ticked, every pane in the clone reopens the command the pane
 it was cloned from was running:
 
 ```
@@ -169,44 +176,23 @@ the wrong pane.
 its port, and an agent pane starts a fresh agent. Untick the box for bare shells
 — see [Why geometry, and apps only if you ask](#why-geometry-and-apps-only-if-you-ask).
 
-### Turning it off
+### Opening empty
 
-Go **down** to the first checkbox, **Space** to untick it, then back **up** to
-either directory answer and **Enter**:
+Go **down** to *open empty* and **Enter**: the new workspace stays exactly as
+herdr opened it, one tab and one shell.
 
-```
-  new workspace
+The answer sticks. Every workspace *and worktree* created in the background
+afterwards is left alone too, and the next popup opens with the cursor on *open
+empty*, so **Enter** repeats it. Pick either clone answer in a later popup and
+cloning is back on for everything. It's remembered in the plugin's state dir
+(`clone-enabled`), so it survives restarts.
 
-  > clone current layout
-      nothing is cloned. enter leaves this workspace empty
+`prefix+shift+d` ([manual duplicate](#manual-duplicate)) keeps working after an
+*open empty*: invoking it *is* the answer to the question. (It does respect the
+apps box, which is about what a clone copies rather than whether to make one.)
 
-    panes open in
-    ~/Code/herdr-clone-layout
-
-    options
-    [ ] clone layouts into new workspaces
-    [x] reopen the apps each pane was running
-
-  ^ v switch    enter confirm    esc cancel
-```
-
-The box wins over whichever row you confirm from: **Enter** leaves the new
-workspace exactly as herdr opened it — and so does every workspace *and worktree*
-created afterwards, silently, without a popup for the ones that would have got
-one. It's remembered in the plugin's state dir (`clone-enabled`), so it survives
-restarts. (Confirming on a checkbox row itself works too, and clones as-is when
-the box is ticked.)
-
-The popup is the one thing an unticked box doesn't suppress: it's where the box
-lives, so a plain new workspace still opens it, unticked, and **Space** then
-**Enter** puts everything back. `prefix+shift+d`
-([manual duplicate](#manual-duplicate)) also keeps working while the box is
-unticked — invoking it *is* the answer to the question the box asks. (It does
-respect the *apps* box, which is about what a clone copies rather than whether to
-make one.)
-
-Only **Enter** writes the answers down, both boxes at once. Toggling a box and
-then pressing **Esc** cancels that too.
+Only **Enter** writes the answers down, the box included. Pressing **Esc** after
+toggling the box changes nothing.
 
 ### Cancelling
 
@@ -270,7 +256,7 @@ So the hook listens for all three. On any of them it:
 4. Takes an **atomic claim** on the new workspace id, so overlapping events
    can't clone it twice.
 5. Decides whether to **ask**. Anything you aren't looking at is cloned right
-   away — or skipped entirely, if the popup's first checkbox was left unticked:
+   away, or skipped entirely if the popup was last answered with *open empty*:
    those paths show nothing, so the remembered answer is the only answer there
    is. Whatever *is* on screen opens the popup, which takes over the claim and
    does the cloning itself once you answer — a hook that sat waiting for a
@@ -323,7 +309,7 @@ Rebind or drop the key by editing `[[keys.command]]` in
 ## Why geometry, and apps only if you ask
 
 Tab labels and split geometry are always cloned. Whether the commands come with
-them is the second checkbox's call, and it's worth knowing what you're choosing
+them is the checkbox's call, and it's worth knowing what you're choosing
 between.
 
 The panes in a working layout are usually a coding agent, an editor, a dev
@@ -354,14 +340,14 @@ what you want, see
 | Tab labels and their order | Pane titles |
 | Pane split directions (`right` / `down`) | Working directories (each pane starts in the new workspace's own cwd, even the ones whose command was running somewhere else) |
 | Pane split ratios | Which pane/tab was focused (the first tab is shown) |
-| The command each pane was running — *with the second box ticked* | Scrollback, environment, and anything else a process was holding: a reopened command is a new process |
+| The command each pane was running, *with the box ticked* | Scrollback, environment, and anything else a process was holding: a reopened command is a new process |
 
 ## Environment variables
 
 | Var | Default | Purpose |
 | --- | --- | --- |
 | `HERDR_CLONE_LAYOUT_LOG` | `1` | Set to `0` to disable the activity log. |
-| `HERDR_PLUGIN_STATE_DIR` | set by herdr | Where the focus history, populated-workspace history, claims, the two checkboxes (`clone-enabled`, `reopen-apps`), and the log live. Falls back to `$XDG_STATE_HOME/herdr-clone-layout`. |
+| `HERDR_PLUGIN_STATE_DIR` | set by herdr | Where the focus history, populated-workspace history, claims, the remembered answers (`clone-enabled` for clone vs. open empty, `reopen-apps` for the box), and the log live. Falls back to `$XDG_STATE_HOME/herdr-clone-layout`. |
 | `HERDR_PLUGIN_ROOT` | set by herdr | Plugin checkout root; falls back to the script's own directory. |
 | `HERDR_BIN_PATH` | `herdr` | The herdr binary to drive. |
 
@@ -375,11 +361,11 @@ tail -f ~/.local/state/herdr/plugins/herdr-clone-layout/clone-layout.log
 
 Lines look like `clone w1 -> w7 (4 tabs)`, or a reason it did nothing
 (`w7 not fresh, skip`, `w7 has held a layout before, skip`, `no source to clone
-for w7`, `clone layout is off, leaving w7 alone`). Every command it reopens is
+for w7`, `last answer was open empty, leaving w7 alone`). Every command it reopens is
 logged as it is typed — `reopen in w9:p3: pnpm run dev` — or `not reopening in
 w9:t2: 2 panes for 3 commands` when a tab came out the wrong shape. The dialog
 logs its own decision too — `prompt for w7`, then `dialog: clone w1 -> w7 in
-/some/dir`, `dialog: clone off, leaving w7 as it is`, or `dialog: cancelled for
+/some/dir`, `dialog: open empty, leaving w7 as it is`, or `dialog: cancelled for
 w7` followed by either `dialog: closing w7` or the reason it was kept. herdr's
 own plugin log is also worth a look:
 
@@ -420,8 +406,8 @@ The log is trimmed to its last 500 lines on each run.
   `test-test` whole. Ctrl-Backspace works because a terminal sends `010` for it
   and `0177` for a plain backspace; a terminal configured the other way round,
   sending `010` unmodified, deletes a word at a time here.
-- **"No" is remembered for that workspace too.** Confirming with the first box
-  unticked keeps the workspace but settles it, so switching back to it later
+- **"Open empty" is remembered for that workspace too.** It keeps the workspace
+  but settles it, so switching back to it later
   doesn't reopen the popup. Esc settles it the same way whenever the workspace
   survives — a worktree, or one that isn't empty any more.
 - **A worktree's popup only appears if herdr put you in it.** The in-app
@@ -462,7 +448,7 @@ log.
 ./tests/run.sh          # every fixture
 ./tests/run.sh grid     # fixtures matching "grid"
 ./tests/known.sh        # the "new workspace or merely emptied?" guard
-./tests/prompt.sh       # who gets asked, how paths are read, the remembered box
+./tests/prompt.sh       # who gets asked, how paths are read, the remembered answers
 ./tests/keys.sh         # the popup driven by its own keys
 ./tests/apps.sh         # reading pane commands back, and where they get typed
 ```
