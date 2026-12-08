@@ -245,7 +245,7 @@ empty*, so **Enter** repeats it. Pick either clone answer in a later popup and
 cloning is back on for everything. It's remembered in the plugin's state dir
 (`clone-enabled`), so it survives restarts.
 
-`prefix+shift+d` ([manual duplicate](#manual-duplicate)) keeps working after an
+The [manual duplicate](#manual-duplicate) keeps working after an
 *open empty*: invoking it *is* the answer to the question. (It does respect the
 apps box, which is about what a clone copies rather than whether to make one.)
 
@@ -359,15 +359,26 @@ so it has [tests](#development).
 
 ## Manual duplicate
 
-`prefix+shift+d` creates a new workspace and duplicates the current one's layout
-into it. Same thing from the CLI:
+The `apply` action creates a new workspace and duplicates the current one's
+layout into it. From the CLI:
 
 ```sh
 herdr plugin action invoke apply --plugin herdr-clone-layout
 ```
 
-Rebind or drop the key by editing `[[keys.command]]` in
-[`herdr-plugin.toml`](./herdr-plugin.toml).
+To put it on a key, bind it in your own `~/.config/herdr/config.toml`. herdr does
+not read key bindings from a plugin's manifest, so this part is yours:
+
+```toml
+[[keys.command]]
+key = "prefix+shift+d"
+type = "plugin_action"
+command = "herdr-clone-layout.apply"
+description = "duplicate workspace layout into a new workspace"
+```
+
+Run `herdr server reload-config` or restart herdr to pick it up. Any key works:
+change `key` above.
 
 ## Why geometry, and apps only if you ask
 

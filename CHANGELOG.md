@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1]
+
+### Fixed
+
+- **`prefix+shift+d` did nothing.** herdr ignores `[[keys.command]]` in a plugin manifest, so the manual duplicate's binding never registered. It is gone from the manifest, and the README's [Manual duplicate](README.md#manual-duplicate) section now shows the binding to add to your own `config.toml`.
+
 ## [0.10.0]
 
 ### Added

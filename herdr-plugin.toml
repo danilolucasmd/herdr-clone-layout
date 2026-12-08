@@ -1,6 +1,6 @@
 id = "herdr-clone-layout"
 name = "Clone Layout"
-version = "0.10.0"
+version = "0.10.1"
 min_herdr_version = "0.7.0"
 description = "Every new workspace/worktree inherits the tab + pane-split geometry of the workspace you were just in (geometry only — panes open as bare shells)."
 platforms = ["linux", "macos"]
@@ -40,9 +40,3 @@ id = "apply"
 title = "Duplicate workspace layout"
 contexts = ["workspace"]
 command = ["sh", "bin/clone-layout", "apply"]
-
-[[keys.command]]
-key = "prefix+shift+d"
-type = "plugin_action"
-command = "herdr-clone-layout.apply"
-description = "duplicate workspace layout into a new workspace"
